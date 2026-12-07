@@ -1,0 +1,16 @@
+{
+  "waaldeck-boundary-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "edit_file|write_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/python3 ./hooks/guard-workspace.py",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}
