@@ -10,7 +10,8 @@ struct TerminalPaneView: View {
 
     @State private var searchOpen = false
     @State private var searchQuery = ""
-    @State private var snippetsToggled = false
+    /// `nil` until the user toggles the bar; by default it shows only when the server has its own snippets.
+    @State private var snippetsBarOverride: Bool?
     @FocusState private var searchFieldFocused: Bool
 
     private var runtime: ServerRuntimeInfo {
@@ -19,7 +20,7 @@ struct TerminalPaneView: View {
 
     private var serverSnippets: [QuickSnippet] { server.snippets ?? [] }
     private var globalSnippets: [QuickSnippet] { store.config.snippets ?? [] }
-    private var snippetsBarVisible: Bool { snippetsToggled || !serverSnippets.isEmpty }
+    private var snippetsBarVisible: Bool { snippetsBarOverride ?? !serverSnippets.isEmpty }
 
     var body: some View {
         let accent = ServerColors.color(for: server.color)
@@ -39,7 +40,7 @@ struct TerminalPaneView: View {
                 snippetsBarVisible: snippetsBarVisible,
                 searchOpen: searchOpen,
                 store: store,
-                onToggleSnippets: { snippetsToggled.toggle() },
+                onToggleSnippets: { snippetsBarOverride = !snippetsBarVisible },
                 onToggleSearch: { toggleSearch(slot: slot) }
             )
 

@@ -2,6 +2,12 @@
 
 Native macOS terminal & local-server manager (`SwiftUI` + `AppKit` + `SwiftTerm`).
 
+## Read Before Editing
+- `native/Sources/WaalDeckCore/` → read `.agents/rules/waaldeck-core.md` (locking, PTY and shell semantics).
+- `native/Sources/WaalDeck/` → read `.agents/rules/waaldeck-ui.md` (terminal reuse, drag and layout performance traps).
+- Adding a feature → `.agents/skills/waaldeck-feature-cycle/SKILL.md`; packaging or release → `.agents/skills/waaldeck-release-verify/SKILL.md`.
+- `docs/TECHNICAL_STRATEGY.md` describes the removed Electron version; never use it as a reference for current code.
+
 ## Architecture & Module Boundaries
 - `native/Sources/WaalDeckCore/`: Core domain, POSIX `openpty` PTY engine (`PtyManager`, `PtyManager+Lifecycle`, `PtyManager+Streaming`, `PtyManagedSession`, `PtyStreamParser`, `PtySession`), `ZshIntegration`, `ShellEnv`, `ConfigStore`, `ServerColorGenerator`, `ProcessTree`, `PortMonitor`, `ResourceMonitor`.
   - Keep `WaalDeckCore` strictly UI-agnostic: never `import SwiftUI` or `AppKit` here.
@@ -23,8 +29,10 @@ Native macOS terminal & local-server manager (`SwiftUI` + `AppKit` + `SwiftTerm`
 - Never mutate or overwrite the user's live workspace config at `~/Library/Application Support/WaalDeck/waaldeck-config.json` in tests or scripts without backing up and restoring it cleanly (as `native/scripts/benchmark-ram.sh` does). Tests in `WaalDeckVerify` must always use `FileManager.default.temporaryDirectory`.
 - Keep `waaldeck-config.json` JSON keys backward-compatible with `ConfigStore.normalize`.
 - Preserve unique card accent colors via `ServerColorGenerator` when creating, editing, saving (`WorkspaceStore.saveServer`), or merging (`ConfigStore.mergeConfig`) servers.
+- `make install` replaces `/Applications/WaalDeck.app`. First run `pgrep -x WaalDeck`; if it is running, do not install or quit it yourself, because quitting stops the user's servers. Ask the user to close it.
 - Never remove `build/icon.icns` or `build/icon.png` (required by `native/scripts/package-mac.sh`).
 
 ## Definition of Done
 - Before claiming any Swift code edit is complete, run `make test-unit` and `make verify` and confirm exit code `0` with zero compiler warnings.
+- `make verify` does not cover SwiftUI views (layout, drag, hover, rendering speed). For UI changes, also check the behavior in the running app, or tell the user exactly what was not checked.
 - After UI or packaging changes, re-run `make install` if `/Applications/WaalDeck.app` needs to stay current.

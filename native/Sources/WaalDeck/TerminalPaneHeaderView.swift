@@ -271,7 +271,7 @@ struct TerminalPaneHeaderView: View {
         }
         .menuStyle(.borderedButton)
         .menuIndicator(.hidden)
-        .help("Aksi lainnya")
+        .hoverHint("Aksi lainnya")
     }
 
     // MARK: - Individual Buttons
@@ -286,6 +286,7 @@ struct TerminalPaneHeaderView: View {
             }
             .buttonStyle(.borderedProminent)
             .tint(ServerColors.color(for: "emerald"))
+            .hoverHint("Jalankan server")
             .disabled(isBusy)
         } else {
             Button {
@@ -295,6 +296,7 @@ struct TerminalPaneHeaderView: View {
             }
             .buttonStyle(.borderedProminent)
             .tint(.red)
+            .hoverHint("Hentikan server")
             .disabled(isBusy)
         }
     }
@@ -306,8 +308,8 @@ struct TerminalPaneHeaderView: View {
             Image(systemName: "terminal")
         }
         .buttonStyle(.bordered)
+        .hoverHint("Buka terminal tanpa menjalankan server")
         .disabled(isBusy)
-        .help("Buka zsh interaktif")
     }
 
     private var closeShellButton: some View {
@@ -317,8 +319,8 @@ struct TerminalPaneHeaderView: View {
             Image(systemName: "power")
         }
         .buttonStyle(.bordered)
+        .hoverHint("Tutup sesi terminal")
         .disabled(isBusy)
-        .help("Tutup sesi shell PTY")
     }
 
     private var restartButton: some View {
@@ -328,8 +330,8 @@ struct TerminalPaneHeaderView: View {
             Image(systemName: "arrow.clockwise")
         }
         .buttonStyle(.bordered)
+        .hoverHint("Mulai ulang server")
         .disabled(isBusy)
-        .help("Restart Server")
     }
 
     private var interruptButton: some View {
@@ -337,8 +339,8 @@ struct TerminalPaneHeaderView: View {
             store.sendInterrupt(server.id)
         }
         .buttonStyle(.bordered)
+        .hoverHint("Hentikan perintah yang sedang berjalan (Ctrl+C)")
         .disabled(!isPtyOpen)
-        .help("Kirim Ctrl+C (SIGINT)")
     }
 
     private var snippetsButton: some View {
@@ -347,7 +349,7 @@ struct TerminalPaneHeaderView: View {
                 .foregroundColor(snippetsBarVisible ? .orange : .secondary)
         }
         .buttonStyle(.bordered)
-        .help("Toggle Quick Snippets")
+        .hoverHint(snippetsBarVisible ? "Sembunyikan perintah cepat" : "Tampilkan perintah cepat")
     }
 
     private var searchButton: some View {
@@ -356,7 +358,7 @@ struct TerminalPaneHeaderView: View {
                 .foregroundColor(searchOpen ? ServerColors.color(for: "emerald") : .secondary)
         }
         .buttonStyle(.bordered)
-        .help("Cari di log (Cmd+F)")
+        .hoverHint("Cari teks di terminal")
     }
 
     private var copyButton: some View {
@@ -365,7 +367,7 @@ struct TerminalPaneHeaderView: View {
                 .foregroundColor(copiedFeedback ? ServerColors.color(for: "emerald") : .secondary)
         }
         .buttonStyle(.bordered)
-        .help("Copy seleksi / log output")
+        .hoverHint("Salin teks terminal")
     }
 
     private var saveLogButton: some View {
@@ -374,7 +376,7 @@ struct TerminalPaneHeaderView: View {
                 .foregroundColor(savedLogFeedback ? ServerColors.color(for: "emerald") : .secondary)
         }
         .buttonStyle(.bordered)
-        .help("Simpan log ke file (.log)")
+        .hoverHint("Simpan isi terminal ke file")
     }
 
     private var clearButton: some View {
@@ -384,7 +386,7 @@ struct TerminalPaneHeaderView: View {
             Image(systemName: "trash")
         }
         .buttonStyle(.bordered)
-        .help("Clear output")
+        .hoverHint("Bersihkan layar terminal")
     }
 
     private var editButton: some View {
@@ -394,7 +396,7 @@ struct TerminalPaneHeaderView: View {
             Image(systemName: "pencil")
         }
         .buttonStyle(.bordered)
-        .help("Edit Server")
+        .hoverHint("Ubah pengaturan server")
     }
 
     private var focusToggleButton: some View {
@@ -406,7 +408,7 @@ struct TerminalPaneHeaderView: View {
                 : "arrow.up.left.and.arrow.down.right")
         }
         .buttonStyle(.bordered)
-        .help(isFocused ? "Kembali ke Grid" : "Perbesar panel ini")
+        .hoverHint(isFocused ? "Kembali ke grid" : "Perbesar terminal ini")
     }
 
     private func triggerCopy() {
@@ -425,5 +427,29 @@ struct TerminalPaneHeaderView: View {
                 savedLogFeedback = false
             }
         }
+    }
+}
+
+/// Tooltip plus a hover highlight, which bordered macOS buttons lack by default.
+private struct HoverHint: ViewModifier {
+    let text: String
+    @Environment(\.isEnabled) private var isEnabled
+    @State private var hovering = false
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(
+                RoundedRectangle(cornerRadius: 4)
+                    .fill(Color.white.opacity(hovering && isEnabled ? 0.22 : 0))
+                    .allowsHitTesting(false)
+            )
+            .onHover { hovering = $0 }
+            .help(text)
+    }
+}
+
+private extension View {
+    func hoverHint(_ text: String) -> some View {
+        modifier(HoverHint(text: text))
     }
 }

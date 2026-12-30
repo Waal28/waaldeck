@@ -2,13 +2,23 @@
 
 Aplikasi desktop macOS native (**SwiftUI + AppKit + SwiftTerm**) untuk mengelola, menjalankan, memantau, dan menghentikan banyak server lokal dari satu jendela terpusat (~5,7 MB app bundle, ~62 MB physical memory footprint idle 5-pane).
 
+## Cara Pasang
+Butuh Mac dengan chip Apple (M1 atau lebih baru) dan macOS 14 (Sonoma) atau lebih baru.
+
+1. Buka file `WaalDeck-0.1.0-arm64.dmg`, lalu seret **WaalDeck** ke folder **Applications**.
+2. Buka WaalDeck dari Applications. Saat pertama kali dibuka, macOS akan menampilkan peringatan karena aplikasi ini belum terdaftar di Apple. Tutup peringatannya, jangan pilih **Move to Trash**.
+3. Buka **System Settings → Privacy & Security**, gulir ke bawah, klik **Open Anyway** di samping nama WaalDeck, lalu konfirmasi. Ini cukup dilakukan sekali untuk setiap versi yang dipasang.
+4. Di WaalDeck, klik **Tambah**, isi nama, folder proyek, dan perintah untuk menjalankan server (misalnya `npm run dev`), lalu klik tombol ▶.
+
+Untuk memperbarui, tutup WaalDeck dulu karena server yang sedang berjalan akan ikut berhenti, lalu ulangi langkah di atas dan pilih **Replace**. Daftar server Anda tetap tersimpan.
+
 ## Fitur Utama
 - **Multi-Server Grid & Header Responsif**: Tampilan **Grid 2×2**, **Auto Grid** adaptif (`minimum: 460 pt`), dan **Tabs / Focus Mode** (`SwiftTerm.TerminalView` tetap persisten saat berpindah layout/tab). Klik card server di sidebar untuk memfokuskan satu terminal: tombol **Tabs** ikut menyala, sedangkan layout tersimpan (mis. **Auto**) tidak berubah dan kembali aktif saat fokus ditutup. Header kartu terminal otomatis beradaptasi (`ViewThatFits` + menu overflow `...`) dan seluruh pill status/metrik terkunci satu baris agar tidak terlipat vertikal.
 - **Persistent Interactive Shell (`zsh`) & Zero-RAM Standby Prompt**: Saat dibuka, pane `STOPPED` langsung menampilkan prompt direktori virtual (`~/.../folder % `) tanpa men-spawn proses `zsh` (**0 MB RAM** tambahan). Begitu Anda mulai mengetik, klik **Shell**, atau klik **Start**, prompt virtual otomatis dibersihkan dan sesi `/bin/zsh -l` asli macOS via POSIX `openpty` berjalan. Menekan `Ctrl+C` atau **Stop** menghentikan child server lalu kembali ke prompt `zsh`.
 - **Batch, Drag-and-Drop Order & Startup Delay**: Kontrol **Start All**, **Stop All**, **Restart All**, dan **Clear All** (`⇧⌘K` atau dari Menu Bar Tray) dalam 1 klik, urutan eksekusi yang bisa diatur lewat **drag-and-drop card** (maupun tombol `↑`/`↓`) di sidebar **WORKSPACE SERVERS** tanpa mematikan terminal aktif (daftar ikut bergulir saat card digeser jauh, dan tab yang tampil tidak berganti), serta `startupDelayMs` opsional.
 - **Aksen Warna Card Unik Otomatis**: Pembuatan terminal baru otomatis menghasilkan warna hex `#RRGGBB` acak yang belum dipakai terminal lain (termasuk deteksi bentrok dengan preset lama); saat edit tersedia tombol **Acak Warna Unik** dan penguncian preset yang sudah terpakai.
 - **Monitoring & Alerting**: Deteksi port TCP aktif (`:port` klik-buka browser), pemantauan CPU% & RAM MB per server, *Auto-restart on crash* + notifikasi macOS (`UNUserNotificationCenter`), badge error/port pada tab & sidebar tersembunyi, serta **Port Inspector** (`lsof` seluruh port listening macOS + Kill PID 2 langkah).
-- **Terminal Tools & Quick Snippets**: Search log (`Cmd+F`), copy output, simpan log ke `.log`, live uptime, Quick Snippets global & per-server, serta **Menu Bar Tray** (`NSStatusBar`).
+- **Terminal Tools & Quick Snippets**: Search log (tombol kaca pembesar di header terminal), copy output, simpan log ke `.log`, live uptime, Quick Snippets global & per-terminal (tombol **Atur** di baris snippet terminal membuka pilihan **Terminal ini** / **Global**), serta **Menu Bar Tray** (`NSStatusBar`).
 - **Persistensi Konfigurasi**: Tersimpan lokal di `~/Library/Application Support/WaalDeck/waaldeck-config.json` (mendukung Export/Import JSON).
 
 ## Tech Stack

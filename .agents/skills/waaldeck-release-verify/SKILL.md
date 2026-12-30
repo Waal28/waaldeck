@@ -17,7 +17,7 @@ make verify
 Confirm exit code `0`, `UNIT_TESTS_PASSED`, `WAVE_N4_VERIFY_PASSED`, and `WAVE_N5_VERIFY_PASSED`.
 
 ## 2. Build Release `.app`, `.dmg`, and Install
-Run [package-mac.sh](../../../native/scripts/package-mac.sh):
+Confirm WaalDeck is closed (`pgrep -x WaalDeck` prints nothing); if it is running, ask the user to close it first. Then run [package-mac.sh](../../../native/scripts/package-mac.sh):
 ```bash
 make install
 ```

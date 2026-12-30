@@ -1,5 +1,7 @@
 # Strategi Penerapan Teknis — WaalDeck (macOS Desktop)
 
+> **Arsip historis.** Dokumen ini membahas versi Electron yang sudah dihapus dan tidak berlaku untuk kode sekarang. Untuk arsitektur saat ini, lihat [AGENTS.md](../AGENTS.md) dan [README.md](../README.md).
+
 Dokumen ini menjadi acuan arsitektur, kontrak teknis, risiko macOS, dan tahapan pengerjaan (*wave-by-wave*) sebelum implementasi kode dimulai.
 
 ---

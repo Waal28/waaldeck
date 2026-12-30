@@ -5,6 +5,8 @@ final class WaalDeckAppDelegate: NSObject, NSApplicationDelegate {
     var onTerminate: (() -> Void)?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Show tooltips sooner than the macOS default (milliseconds).
+        UserDefaults.standard.register(defaults: ["NSInitialToolTipDelay": 300])
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
     }
@@ -60,10 +62,19 @@ struct MainWorkspaceView: View {
             )
         }
         .sheet(isPresented: $store.isEditingGlobalSnippets) {
-            GlobalSnippetsSheet(
-                initialSnippets: store.config.snippets ?? [],
+            SnippetsSheet(
+                server: nil,
+                globalSnippets: store.config.snippets ?? [],
                 onCancel: { store.isEditingGlobalSnippets = false },
-                onSave: { store.saveGlobalSnippets($0) }
+                onSave: { global, _ in store.saveGlobalSnippets(global) }
+            )
+        }
+        .sheet(item: $store.editingSnippetsServer) { server in
+            SnippetsSheet(
+                server: server,
+                globalSnippets: store.config.snippets ?? [],
+                onCancel: { store.editingSnippetsServer = nil },
+                onSave: { store.saveSnippets(global: $0, server: $1, serverId: server.id) }
             )
         }
         .sheet(isPresented: $store.isInspectingPorts) {

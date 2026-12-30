@@ -19,6 +19,7 @@ final class WorkspaceStore: ObservableObject {
     @Published var batchBusy: Bool = false
     @Published var isAddingServer: Bool = false
     @Published var isEditingGlobalSnippets: Bool = false
+    @Published var editingSnippetsServer: ServerConfig?
     @Published var isInspectingPorts: Bool = false
     @Published var editingServer: ServerConfig?
     @Published var configNotice: String?
@@ -236,6 +237,16 @@ final class WorkspaceStore: ObservableObject {
         next.snippets = snippets
         persist(next)
         isEditingGlobalSnippets = false
+    }
+
+    func saveSnippets(global: [QuickSnippet], server: [QuickSnippet], serverId: String) {
+        var next = config
+        next.snippets = global
+        if let idx = next.servers.firstIndex(where: { $0.id == serverId }) {
+            next.servers[idx].snippets = server
+        }
+        persist(next)
+        editingSnippetsServer = nil
     }
 
     func deleteServer(_ serverId: String) {

@@ -61,7 +61,7 @@ struct TerminalSnippetsBar: View {
             }
 
             Button {
-                store.isEditingGlobalSnippets = true
+                store.editingSnippetsServer = store.server(for: serverId)
             } label: {
                 Label("Atur", systemImage: "plus")
                     .font(.system(size: 10))
