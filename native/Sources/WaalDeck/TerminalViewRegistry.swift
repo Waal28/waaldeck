@@ -12,6 +12,9 @@ final class TerminalSlot: TerminalViewDelegate {
 
     private weak var store: WorkspaceStore?
     private var openingOnType = false
+    private var hasOnlyStandbyPrompt = false
+    private var hasRealOutput = false
+    private var lastStandbyCwd: String?
 
     init(serverId: String, store: WorkspaceStore) {
         self.serverId = serverId
@@ -30,6 +33,43 @@ final class TerminalSlot: TerminalViewDelegate {
 
     func focus() {
         terminalView.window?.makeFirstResponder(terminalView)
+    }
+
+    func showStandbyPromptIfNeeded(cwd: String) {
+        guard !hasRealOutput else { return }
+        let displayCwd = PathUtils.abbreviateHomePath(cwd)
+        if hasOnlyStandbyPrompt && lastStandbyCwd == displayCwd {
+            return
+        }
+        hasOnlyStandbyPrompt = true
+        lastStandbyCwd = displayCwd
+        let prompt = "\u{1B}[2J\u{1B}[3J\u{1B}[H"
+            + "\u{1B}[38;5;244m[standby · 0 MB RAM — ketik perintah untuk mulai]\u{1B}[0m\r\n"
+            + "\u{1B}[36m\(displayCwd)\u{1B}[0m \u{1B}[1;32m%\u{1B}[0m "
+        terminalView.feed(text: prompt)
+    }
+
+    func prepareForLiveSession() {
+        guard hasOnlyStandbyPrompt else { return }
+        hasOnlyStandbyPrompt = false
+        lastStandbyCwd = nil
+        terminalView.feed(text: "\u{1B}[2J\u{1B}[3J\u{1B}[H")
+    }
+
+    func feedLiveChunk(_ chunk: String) {
+        prepareForLiveSession()
+        hasRealOutput = true
+        terminalView.feed(text: chunk)
+    }
+
+    func clearTerminal(standbyCwdIfStopped: String?) {
+        hasRealOutput = false
+        hasOnlyStandbyPrompt = false
+        lastStandbyCwd = nil
+        terminalView.feed(text: "\u{1B}[2J\u{1B}[3J\u{1B}[H")
+        if let cwd = standbyCwdIfStopped {
+            showStandbyPromptIfNeeded(cwd: cwd)
+        }
     }
 
     // MARK: - TerminalViewDelegate
@@ -56,6 +96,7 @@ final class TerminalSlot: TerminalViewDelegate {
             if state == .stopped || state == .error {
                 if !self.openingOnType {
                     self.openingOnType = true
+                    self.prepareForLiveSession()
                     store.openShell(serverId: self.serverId, initialInput: text)
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
                         self?.openingOnType = false
@@ -131,12 +172,20 @@ final class TerminalViewRegistry {
         return PtyDimensions(cols: 100, rows: 26)
     }
 
-    func feed(serverId: String, chunk: String) {
-        slot(for: serverId).terminalView.feed(text: chunk)
+    func showStandbyPromptIfNeeded(serverId: String, cwd: String) {
+        slot(for: serverId).showStandbyPromptIfNeeded(cwd: cwd)
     }
 
-    func clear(serverId: String) {
-        slot(for: serverId).terminalView.feed(text: "\u{1B}[2J\u{1B}[3J\u{1B}[H")
+    func prepareForLiveSession(serverId: String) {
+        slots[serverId]?.prepareForLiveSession()
+    }
+
+    func feed(serverId: String, chunk: String) {
+        slot(for: serverId).feedLiveChunk(chunk)
+    }
+
+    func clear(serverId: String, standbyCwdIfStopped: String? = nil) {
+        slot(for: serverId).clearTerminal(standbyCwdIfStopped: standbyCwdIfStopped)
     }
 
     func focus(serverId: String) {

@@ -44,13 +44,21 @@ public final class ConfigStore {
 
     public static func normalize(_ config: WorkspaceConfig) -> WorkspaceConfig {
         let home = FileManager.default.homeDirectoryForCurrentUser.path
+        var usedColors: [String] = []
         let normalizedServers = config.servers.enumerated().map { idx, srv -> ServerConfig in
             let id = srv.id.trimmingCharacters(in: .whitespacesAndNewlines)
             let name = srv.name.trimmingCharacters(in: .whitespacesAndNewlines)
             let cwd = srv.cwd.trimmingCharacters(in: .whitespacesAndNewlines)
             let shell = srv.shell?.trimmingCharacters(in: .whitespacesAndNewlines)
             let delay = (srv.startupDelayMs ?? 0) > 0 ? srv.startupDelayMs! : 0
-            let color = srv.color?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let rawColor = srv.color?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let resolvedColor: String
+            if let rawColor, !rawColor.isEmpty {
+                resolvedColor = rawColor
+            } else {
+                resolvedColor = ServerColorGenerator.generateUniqueHexColor(excluding: usedColors)
+            }
+            usedColors.append(resolvedColor)
 
             var cleanedEnv: [String: String]?
             if let env = srv.env {
@@ -79,7 +87,7 @@ public final class ConfigStore {
                 autoRestartOnCrash: srv.autoRestartOnCrash ?? false,
                 notifyOnCrash: srv.notifyOnCrash ?? true,
                 startupDelayMs: delay,
-                color: (color?.isEmpty == false) ? color : "emerald",
+                color: resolvedColor,
                 snippets: (cleanedSnippets?.isEmpty == false) ? cleanedSnippets : nil
             )
         }
@@ -93,6 +101,45 @@ public final class ConfigStore {
             servers: normalizedServers,
             snippets: normalizedSnippets
         )
+    }
+
+    public static func reorderServers(
+        _ servers: [ServerConfig],
+        movingId: String,
+        toId: String
+    ) -> [ServerConfig] {
+        guard movingId != toId,
+              let fromIdx = servers.firstIndex(where: { $0.id == movingId }),
+              let toIdx = servers.firstIndex(where: { $0.id == toId })
+        else {
+            return servers
+        }
+        var next = servers
+        let moved = next.remove(at: fromIdx)
+        next.insert(moved, at: toIdx)
+        return next
+    }
+
+    public static func restoreServerOrder(
+        _ servers: [ServerConfig],
+        orderIds: [String]
+    ) -> [ServerConfig] {
+        var byId: [String: ServerConfig] = [:]
+        for srv in servers {
+            byId[srv.id] = srv
+        }
+        var restored: [ServerConfig] = []
+        var placed = Set<String>()
+        for id in orderIds {
+            if let srv = byId[id] {
+                restored.append(srv)
+                placed.insert(id)
+            }
+        }
+        for srv in servers where !placed.contains(srv.id) {
+            restored.append(srv)
+        }
+        return restored
     }
 
     private static func sanitizeSnippets(_ list: [QuickSnippet]) -> [QuickSnippet] {
@@ -178,6 +225,7 @@ public final class ConfigStore {
 
         var existingIds = Set(current.servers.map { $0.id })
         var existingSigs = Set(current.servers.map { "\($0.name)::\($0.cwd)::\($0.command)" })
+        var usedColors = current.servers.compactMap(\.color)
         var nextServers = current.servers
         var addedCount = 0
 
@@ -194,6 +242,12 @@ public final class ConfigStore {
 
             var copy = srv
             copy.id = nextId
+            if copy.color == nil || ServerColorGenerator.isColorUsed(copy.color, in: usedColors) {
+                copy.color = ServerColorGenerator.generateUniqueHexColor(excluding: usedColors)
+            }
+            if let assigned = copy.color {
+                usedColors.append(assigned)
+            }
             nextServers.append(copy)
             addedCount += 1
         }

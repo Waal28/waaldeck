@@ -42,6 +42,7 @@ struct MainWorkspaceView: View {
         .sheet(isPresented: $store.isAddingServer) {
             ServerEditorSheet(
                 initialServer: nil,
+                usedColorsByOtherServers: store.config.servers.compactMap(\.color),
                 onCancel: { store.isAddingServer = false },
                 onSave: { store.saveServer($0) },
                 onPickDirectory: { store.pickDirectory(initialPath: $0) }
@@ -50,6 +51,9 @@ struct MainWorkspaceView: View {
         .sheet(item: $store.editingServer) { server in
             ServerEditorSheet(
                 initialServer: server,
+                usedColorsByOtherServers: store.config.servers
+                    .filter { $0.id != server.id }
+                    .compactMap(\.color),
                 onCancel: { store.editingServer = nil },
                 onSave: { store.saveServer($0) },
                 onPickDirectory: { store.pickDirectory(initialPath: $0) }

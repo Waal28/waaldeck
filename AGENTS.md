@@ -3,9 +3,9 @@
 Native macOS terminal & local-server manager (`SwiftUI` + `AppKit` + `SwiftTerm`).
 
 ## Architecture & Module Boundaries
-- `native/Sources/WaalDeckCore/`: Core domain, POSIX `openpty` PTY engine (`PtyManager`, `PtyManager+Lifecycle`, `PtyManager+Streaming`, `PtyManagedSession`, `PtyStreamParser`, `PtySession`), `ZshIntegration`, `ShellEnv`, `ConfigStore`, `ProcessTree`, `PortMonitor`, `ResourceMonitor`.
+- `native/Sources/WaalDeckCore/`: Core domain, POSIX `openpty` PTY engine (`PtyManager`, `PtyManager+Lifecycle`, `PtyManager+Streaming`, `PtyManagedSession`, `PtyStreamParser`, `PtySession`), `ZshIntegration`, `ShellEnv`, `ConfigStore`, `ServerColorGenerator`, `ProcessTree`, `PortMonitor`, `ResourceMonitor`.
   - Keep `WaalDeckCore` strictly UI-agnostic: never `import SwiftUI` or `AppKit` here.
-- `native/Sources/WaalDeck/`: macOS app target (`WaalDeckApp`, `WorkspaceStore`, `TerminalViewRegistry`, `TerminalPaneView` / `TerminalPaneHeaderView` / `TerminalPaneBars`, `TerminalGridView`, `SidebarView`, `TopBarView`, `TrayController`, `NotificationManager`, `ServerBadges`, sheets).
+- `native/Sources/WaalDeck/`: macOS app target (`WaalDeckApp`, `WorkspaceStore`, `TerminalViewRegistry`, `TerminalPaneView` / `TerminalPaneHeaderView` / `TerminalPaneBars`, `TerminalGridView`, `SidebarView` / `SidebarDragSupport`, `TopBarView`, `TrayController`, `NotificationManager`, `ServerBadges`, `ServerColors`, sheets).
 - `native/Sources/WaalDeckVerify/`: Automated unit (`--unit`) and integration test harness.
 
 ## Toolchain & Sandbox Constraints
@@ -22,6 +22,7 @@ Native macOS terminal & local-server manager (`SwiftUI` + `AppKit` + `SwiftTerm`
 ## Safety & Invariants
 - Never mutate or overwrite the user's live workspace config at `~/Library/Application Support/WaalDeck/waaldeck-config.json` in tests or scripts without backing up and restoring it cleanly (as `native/scripts/benchmark-ram.sh` does). Tests in `WaalDeckVerify` must always use `FileManager.default.temporaryDirectory`.
 - Keep `waaldeck-config.json` JSON keys backward-compatible with `ConfigStore.normalize`.
+- Preserve unique card accent colors via `ServerColorGenerator` when creating, editing, saving (`WorkspaceStore.saveServer`), or merging (`ConfigStore.mergeConfig`) servers.
 - Never remove `build/icon.icns` or `build/icon.png` (required by `native/scripts/package-mac.sh`).
 
 ## Definition of Done

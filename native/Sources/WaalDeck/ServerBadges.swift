@@ -38,12 +38,15 @@ struct PortBadgeButton: View {
             }
             .font(.system(size: 9.5, weight: .medium, design: .monospaced))
             .foregroundColor(ServerColors.color(for: "sky"))
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
             .padding(.horizontal, 5)
             .padding(.vertical, compact ? 2 : 1.5)
             .background(ServerColors.color(for: "sky").opacity(compact ? 0.14 : 0.15))
             .cornerRadius(4)
         }
         .buttonStyle(.plain)
+        .fixedSize(horizontal: true, vertical: false)
         .help(compact ? "Buka http://localhost:\(String(port))" : "Buka http://localhost:\(String(port)) di browser")
     }
 }

@@ -86,6 +86,16 @@ struct TerminalPaneView: View {
                 .onTapGesture {
                     slot.focus()
                 }
+                .onAppear {
+                    if runtime.state == .stopped {
+                        slot.showStandbyPromptIfNeeded(cwd: server.cwd)
+                    }
+                }
+                .onChange(of: server.cwd) { _, newCwd in
+                    if runtime.state == .stopped {
+                        slot.showStandbyPromptIfNeeded(cwd: newCwd)
+                    }
+                }
         }
         .background(Color(red: 0.035, green: 0.035, blue: 0.043))
         .cornerRadius(10)

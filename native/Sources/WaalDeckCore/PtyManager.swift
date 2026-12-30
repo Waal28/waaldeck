@@ -67,6 +67,14 @@ public final class PtyManager: @unchecked Sendable {
         lock.unlock()
     }
 
+    public func clearAllBuffers() {
+        lock.lock()
+        for session in sessions.values {
+            session.ringBuffer = ""
+        }
+        lock.unlock()
+    }
+
     public func write(serverId: String, data: String) {
         lock.lock()
         guard let session = sessions[serverId] else {

@@ -1,11 +1,12 @@
 # WaalDeck (macOS Desktop)
 
-Aplikasi desktop macOS native (**SwiftUI + AppKit + SwiftTerm**) untuk mengelola, menjalankan, memantau, dan menghentikan banyak server lokal dari satu jendela terpusat (~4,9 MB app bundle, ~62 MB physical memory footprint idle 5-pane).
+Aplikasi desktop macOS native (**SwiftUI + AppKit + SwiftTerm**) untuk mengelola, menjalankan, memantau, dan menghentikan banyak server lokal dari satu jendela terpusat (~5,7 MB app bundle, ~62 MB physical memory footprint idle 5-pane).
 
 ## Fitur Utama
-- **Multi-Server Grid**: Tampilan **Grid 2×2**, **Auto Grid**, dan **Tabs / Focus Mode** (`SwiftTerm.TerminalView` tetap persisten saat berpindah layout/tab).
-- **Persistent Interactive Shell (`zsh`)**: Setiap terminal menjalankan `/bin/zsh -l` asli macOS via POSIX `openpty`. Menekan `Ctrl+C` atau **Stop** menghentikan child servernya lalu kembali ke prompt `zsh` di folder proyek. Mengetik di pane `STOPPED` atau klik **Shell** langsung membuka sesi `zsh`.
-- **Batch & Startup Ordering**: Kontrol **Start All**, **Stop All**, dan **Restart All** dalam 1 klik dengan urutan daftar server dan `startupDelayMs` opsional.
+- **Multi-Server Grid & Header Responsif**: Tampilan **Grid 2×2**, **Auto Grid** adaptif (`minimum: 460 pt`), dan **Tabs / Focus Mode** (`SwiftTerm.TerminalView` tetap persisten saat berpindah layout/tab). Klik card server di sidebar untuk memfokuskan satu terminal: tombol **Tabs** ikut menyala, sedangkan layout tersimpan (mis. **Auto**) tidak berubah dan kembali aktif saat fokus ditutup. Header kartu terminal otomatis beradaptasi (`ViewThatFits` + menu overflow `...`) dan seluruh pill status/metrik terkunci satu baris agar tidak terlipat vertikal.
+- **Persistent Interactive Shell (`zsh`) & Zero-RAM Standby Prompt**: Saat dibuka, pane `STOPPED` langsung menampilkan prompt direktori virtual (`~/.../folder % `) tanpa men-spawn proses `zsh` (**0 MB RAM** tambahan). Begitu Anda mulai mengetik, klik **Shell**, atau klik **Start**, prompt virtual otomatis dibersihkan dan sesi `/bin/zsh -l` asli macOS via POSIX `openpty` berjalan. Menekan `Ctrl+C` atau **Stop** menghentikan child server lalu kembali ke prompt `zsh`.
+- **Batch, Drag-and-Drop Order & Startup Delay**: Kontrol **Start All**, **Stop All**, **Restart All**, dan **Clear All** (`⇧⌘K` atau dari Menu Bar Tray) dalam 1 klik, urutan eksekusi yang bisa diatur lewat **drag-and-drop card** (maupun tombol `↑`/`↓`) di sidebar **WORKSPACE SERVERS** tanpa mematikan terminal aktif (daftar ikut bergulir saat card digeser jauh, dan tab yang tampil tidak berganti), serta `startupDelayMs` opsional.
+- **Aksen Warna Card Unik Otomatis**: Pembuatan terminal baru otomatis menghasilkan warna hex `#RRGGBB` acak yang belum dipakai terminal lain (termasuk deteksi bentrok dengan preset lama); saat edit tersedia tombol **Acak Warna Unik** dan penguncian preset yang sudah terpakai.
 - **Monitoring & Alerting**: Deteksi port TCP aktif (`:port` klik-buka browser), pemantauan CPU% & RAM MB per server, *Auto-restart on crash* + notifikasi macOS (`UNUserNotificationCenter`), badge error/port pada tab & sidebar tersembunyi, serta **Port Inspector** (`lsof` seluruh port listening macOS + Kill PID 2 langkah).
 - **Terminal Tools & Quick Snippets**: Search log (`Cmd+F`), copy output, simpan log ke `.log`, live uptime, Quick Snippets global & per-server, serta **Menu Bar Tray** (`NSStatusBar`).
 - **Persistensi Konfigurasi**: Tersimpan lokal di `~/Library/Application Support/WaalDeck/waaldeck-config.json` (mendukung Export/Import JSON).
@@ -18,11 +19,17 @@ Aplikasi desktop macOS native (**SwiftUI + AppKit + SwiftTerm**) untuk mengelola
 
 ## Struktur Proyek
 ```text
+├── .agents/
+│   ├── hooks.json             # Boundary guard PreToolUse (edit_file/write_file)
+│   ├── hooks/guard-workspace.py
+│   ├── rules/                 # waaldeck-core.md, waaldeck-ui.md
+│   └── skills/                # waaldeck-feature-cycle, waaldeck-release-verify
+├── AGENTS.md                  # Instruksi workspace & Definition of Done
 ├── Makefile
 ├── README.md
 ├── build/
-│   ├── icon.icns
-│   └── icon.png
+│   ├── icon.icns              # Ikon aplikasi (huruf W + kursor terminal)
+│   └── icon.png               # Sumber ikon 1024×1024
 ├── docs/
 │   ├── NATIVE_SWIFT_MIGRATION_STRATEGY.md
 │   └── TECHNICAL_STRATEGY.md
@@ -30,9 +37,9 @@ Aplikasi desktop macOS native (**SwiftUI + AppKit + SwiftTerm**) untuk mengelola
     ├── Info.plist
     ├── Package.swift
     ├── Sources/
-    │   ├── WaalDeckCore/      # PtyManager (+Lifecycle/+Streaming), PtyManagedSession, PtyStreamParser, ConfigStore, PortMonitor, ResourceMonitor
-    │   ├── WaalDeck/          # SwiftUI + AppKit UI, TerminalPaneView (+HeaderView/+Bars), ServerBadges, Sheets, TrayController
-    │   └── WaalDeckVerify/    # Integration verification runner (Wave N1–N5)
+    │   ├── WaalDeckCore/      # PtyManager (+Lifecycle/+Streaming), PtyManagedSession, PtyStreamParser, ConfigStore, ServerColorGenerator, PortMonitor, ResourceMonitor
+    │   ├── WaalDeck/          # SwiftUI + AppKit UI, TerminalPaneView (+HeaderView/+Bars), SidebarView, SidebarDragSupport, ServerBadges, ServerColors, Sheets, TrayController
+    │   └── WaalDeckVerify/    # Fast unit (--unit) & integration verification runner
     └── scripts/
         ├── package-mac.sh     # Release build + WaalDeck.app + DMG + /Applications install
         └── benchmark-ram.sh   # 5-server RAM & startup measurement
@@ -60,3 +67,12 @@ make benchmark  # benchmark startup & konsumsi RAM (5-server workspace)
 - [x] **Wave N4**: Monitoring (`PortMonitor`, `ResourceMonitor`), Quick Snippets & Fitur Terminal Lanjutan
 - [x] **Wave N5**: Debugging Tools (`PortInspectorSheet`, Alert Badges) & macOS Menu Bar Tray (`TrayController`)
 - [x] **Wave N6**: Packaging `.app` / `.dmg`, Benchmark RAM, Cutover & Cleanup file Electron lama
+- [x] **Post-Cutover UX & Agentic Polish**:
+  - Setup `AGENTS.md`, `.agents/rules/`, `.agents/skills/`, `.agents/hooks.json`, dan mode cepat `make test-unit`
+  - Layout responsif (`ViewThatFits` header, `fixedSize` badge, adaptive `Auto Grid`)
+  - Aksen warna card acak & unik `#RRGGBB` otomatis saat tambah server (`ServerColorGenerator`)
+  - Virtual standby prompt (`0 MB RAM` sampai diketik/dinyalakan)
+  - Batch **Clear All** output (`⇧⌘K` + Menu Bar Tray)
+  - Drag-and-drop reorder card di sidebar **WORKSPACE SERVERS** (`SidebarDragSupport` dengan `DragGesture` + garis indikator drop), akurat untuk daftar panjang yang di-scroll dan tetap mulus saat satu terminal difokuskan
+  - Tombol layout **Tabs** menyala saat satu terminal difokuskan
+  - Ikon aplikasi baru: huruf **W** + kursor terminal

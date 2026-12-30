@@ -9,6 +9,7 @@ private struct EnvRow: Identifiable {
 
 struct ServerEditorSheet: View {
     let initialServer: ServerConfig?
+    let usedColorsByOtherServers: [String]
     let onCancel: () -> Void
     let onSave: (ServerConfig) -> Void
     let onPickDirectory: (String) -> String?
@@ -97,35 +98,11 @@ struct ServerEditorSheet: View {
                         }
                     }
 
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Aksen Warna Card")
-                            .font(.caption.weight(.medium))
-                            .foregroundColor(.secondary)
-                        HStack(spacing: 6) {
-                            ForEach(ServerColors.all) { option in
-                                Button {
-                                    color = option.id
-                                } label: {
-                                    HStack(spacing: 4) {
-                                        Circle()
-                                            .fill(option.color)
-                                            .frame(width: 8, height: 8)
-                                        Text(option.label)
-                                            .font(.system(size: 11))
-                                    }
-                                    .padding(.horizontal, 7)
-                                    .padding(.vertical, 4)
-                                    .background(color == option.id ? option.color.opacity(0.2) : Color.white.opacity(0.05))
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 6)
-                                            .stroke(color == option.id ? option.color : Color.clear, lineWidth: 1)
-                                    )
-                                    .cornerRadius(6)
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                    }
+                    ServerColorEditorSection(
+                        isNewServer: initialServer == nil,
+                        color: $color,
+                        usedColorsByOtherServers: usedColorsByOtherServers
+                    )
 
                     HStack(spacing: 18) {
                         Toggle("Auto-restart saat crash", isOn: $autoRestartOnCrash)
@@ -254,6 +231,15 @@ struct ServerEditorSheet: View {
             )
         }
 
+        let resolvedColor: String
+        if initialServer == nil {
+            resolvedColor = ServerColorGenerator.generateUniqueHexColor(excluding: usedColorsByOtherServers)
+        } else if ServerColorGenerator.isColorUsed(color, in: usedColorsByOtherServers) {
+            resolvedColor = ServerColorGenerator.generateUniqueHexColor(excluding: usedColorsByOtherServers)
+        } else {
+            resolvedColor = color
+        }
+
         let saved = ServerConfig(
             id: initialServer?.id ?? generatedId,
             name: cleanName.isEmpty ? "Untitled Server" : cleanName,
@@ -265,7 +251,7 @@ struct ServerEditorSheet: View {
             autoRestartOnCrash: autoRestartOnCrash,
             notifyOnCrash: notifyOnCrash,
             startupDelayMs: delay,
-            color: color,
+            color: resolvedColor,
             snippets: cleanSnippets.isEmpty ? nil : cleanSnippets
         )
         onSave(saved)

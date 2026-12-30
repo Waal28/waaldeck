@@ -169,14 +169,15 @@ struct TerminalGridView: View {
                 }
             }
         } else {
-            let colsCount = layout == .gridAuto ? 3 : 2
-            let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: colsCount)
+            let columns: [GridItem] = layout == .gridAuto
+                ? [GridItem(.adaptive(minimum: 460, maximum: .infinity), spacing: 10)]
+                : Array(repeating: GridItem(.flexible(), spacing: 10), count: 2)
             ScrollView {
                 LazyVGrid(columns: columns, spacing: 10) {
                     ForEach(servers) { srv in
                         TerminalPaneView(server: srv, isFocused: false, showFocusToggle: true, store: store)
                             .id(srv.id)
-                            .frame(minHeight: 310)
+                            .frame(minHeight: 330)
                     }
                 }
             }

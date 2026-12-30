@@ -155,3 +155,23 @@ public enum AnsiUtils {
         return regex.stringByReplacingMatches(in: input, options: [], range: range, withTemplate: "")
     }
 }
+
+public enum PathUtils {
+    public static func abbreviateHomePath(
+        _ path: String,
+        homePath: String = FileManager.default.homeDirectoryForCurrentUser.path
+    ) -> String {
+        let trimmed = path.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return "~" }
+        let normalizedHome = homePath.hasSuffix("/") && homePath.count > 1
+            ? String(homePath.dropLast())
+            : homePath
+        if trimmed == normalizedHome {
+            return "~"
+        }
+        if trimmed.hasPrefix(normalizedHome + "/") {
+            return "~" + trimmed.dropFirst(normalizedHome.count)
+        }
+        return trimmed
+    }
+}

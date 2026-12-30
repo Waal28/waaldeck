@@ -114,6 +114,11 @@ final class TrayController: NSObject, NSMenuDelegate {
         restartAllItem.isEnabled = !servers.isEmpty && !store.batchBusy
         menu.addItem(restartAllItem)
 
+        let clearAllItem = NSMenuItem(title: "Clear All Output", action: #selector(handleClearAll), keyEquivalent: "")
+        clearAllItem.target = self
+        clearAllItem.isEnabled = !servers.isEmpty
+        menu.addItem(clearAllItem)
+
         menu.addItem(.separator())
 
         let quitItem = NSMenuItem(title: "Keluar WaalDeck", action: #selector(handleQuit), keyEquivalent: "q")
@@ -145,6 +150,10 @@ final class TrayController: NSObject, NSMenuDelegate {
 
     @objc private func handleRestartAll() {
         store?.restartAll()
+    }
+
+    @objc private func handleClearAll() {
+        store?.clearAllTerminals()
     }
 
     @objc private func handleQuit() {

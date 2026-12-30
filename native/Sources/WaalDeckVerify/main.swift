@@ -78,10 +78,26 @@ struct VerifyMain {
     }
 
     static func runUnitTests() {
-        // U1. AnsiUtils
+        // U1. AnsiUtils & PathUtils
         assertCheck(
             AnsiUtils.stripAnsi("\u{1B}[32mOK\u{1B}[0m \u{1B}]7;file://host/\u{07}done") == "OK done",
             "stripAnsi failed on CSI/OSC"
+        )
+        assertCheck(
+            PathUtils.abbreviateHomePath("/Users/alice/dev/app", homePath: "/Users/alice") == "~/dev/app",
+            "Expected home path abbreviation"
+        )
+        assertCheck(
+            PathUtils.abbreviateHomePath("/Users/alice", homePath: "/Users/alice") == "~",
+            "Expected exact home directory abbreviation"
+        )
+        assertCheck(
+            PathUtils.abbreviateHomePath("/tmp/work", homePath: "/Users/alice") == "/tmp/work",
+            "Expected non-home path unchanged"
+        )
+        assertCheck(
+            PathUtils.abbreviateHomePath("   ", homePath: "/Users/alice") == "~",
+            "Expected blank path fallback to ~"
         )
 
         // U2. PtyStreamParser UTF-8 multi-byte & split OSC boundary handling
@@ -166,7 +182,79 @@ struct VerifyMain {
         let selfKill = PortMonitor.killProcessByPid(ProcessInfo.processInfo.processIdentifier)
         assertCheck(!selfKill.ok, "Expected protected self PID kill to be rejected")
         assertCheck(!PortMonitor.killProcessByPid(1).ok, "Expected protected PID 1 kill to be rejected")
-        print("2. Unit checks (ConfigStore compatibility & PortMonitor PID guard) OK")
+
+        // U4. ServerColorGenerator uniqueness & legacy compatibility
+        assertCheck(ServerColorGenerator.canonicalHex(for: "emerald") == "#34D399", "Legacy emerald hex mismatch")
+        assertCheck(ServerColorGenerator.isColorUsed("emerald", in: ["#34d399"]), "Hex/name equivalence check failed")
+        assertCheck(ServerColorGenerator.rgbComponents(for: "#38BDF8") != nil, "Hex RGB parsing failed")
+
+        var palette: [String] = ["emerald", "sky"]
+        for _ in 0..<24 {
+            let nextHex = ServerColorGenerator.generateUniqueHexColor(excluding: palette)
+            assertCheck(nextHex.hasPrefix("#") && nextHex.count == 7, "Generated color must be #RRGGBB")
+            assertCheck(!ServerColorGenerator.isColorUsed(nextHex, in: palette), "Generated color collided: \(nextHex)")
+            palette.append(nextHex)
+        }
+        assertCheck(
+            Set(palette.compactMap { ServerColorGenerator.canonicalHex(for: $0) }).count == 26,
+            "All 26 generated/preset colors must be distinct"
+        )
+
+        let dupColorMerge = try! store1.mergeConfig(
+            WorkspaceConfig(
+                layout: .grid2x2,
+                servers: [
+                    ServerConfig(id: "srv-dup", name: "Dup Color", cwd: "/tmp", command: "sleep 1", color: "emerald")
+                ],
+                snippets: []
+            )
+        )
+        let mergedDupServer = dupColorMerge.config.servers.first { $0.name == "Dup Color" }
+        assertCheck(
+            mergedDupServer?.color != nil &&
+            ServerColorGenerator.canonicalHex(for: mergedDupServer?.color) != ServerColorGenerator.canonicalHex(for: "emerald"),
+            "mergeConfig must reassign colliding color"
+        )
+
+        // U5. PtyManager.clearAllBuffers
+        let bufMgr = PtyManager()
+        let sA = PtyManagedSession(serverId: "a")
+        let sB = PtyManagedSession(serverId: "b")
+        bufMgr.lock.withLock {
+            sA.appendToRingBuffer("log-a", maxChars: 1000)
+            sB.appendToRingBuffer("log-b", maxChars: 1000)
+            bufMgr.sessions["a"] = sA
+            bufMgr.sessions["b"] = sB
+        }
+        assertCheck(
+            bufMgr.getBuffer(serverId: "a") == "log-a" && bufMgr.getBuffer(serverId: "b") == "log-b",
+            "Expected seeded ring buffers"
+        )
+        bufMgr.clearAllBuffers()
+        assertCheck(
+            bufMgr.getBuffer(serverId: "a").isEmpty && bufMgr.getBuffer(serverId: "b").isEmpty,
+            "Expected clearAllBuffers to clear all sessions"
+        )
+
+        // U6. ConfigStore.reorderServers (drag-and-drop server ordering)
+        let orderSeed = ["s1", "s2", "s3", "s4"].map {
+            ServerConfig(id: $0, name: $0, cwd: "/tmp", command: "")
+        }
+        let movedDown = ConfigStore.reorderServers(orderSeed, movingId: "s1", toId: "s3").map(\.id)
+        assertCheck(movedDown == ["s2", "s3", "s1", "s4"], "Expected downward reorder to place s1 at s3 index, got \(movedDown)")
+        let movedUp = ConfigStore.reorderServers(orderSeed, movingId: "s4", toId: "s2").map(\.id)
+        assertCheck(movedUp == ["s1", "s4", "s2", "s3"], "Expected upward reorder to place s4 at s2 index, got \(movedUp)")
+        let movedSame = ConfigStore.reorderServers(orderSeed, movingId: "s2", toId: "s2").map(\.id)
+        assertCheck(movedSame == ["s1", "s2", "s3", "s4"], "Self-reorder should be a no-op")
+        let movedMissing = ConfigStore.reorderServers(orderSeed, movingId: "missing", toId: "s1").map(\.id)
+        assertCheck(movedMissing == ["s1", "s2", "s3", "s4"], "Missing ID reorder should be a no-op")
+
+        let movedWithExtra = ConfigStore.reorderServers(orderSeed, movingId: "s1", toId: "s4") + [
+            ServerConfig(id: "s5", name: "s5", cwd: "/tmp", command: "")
+        ]
+        let restored = ConfigStore.restoreServerOrder(movedWithExtra, orderIds: ["s1", "s2", "s3", "s4"]).map(\.id)
+        assertCheck(restored == ["s1", "s2", "s3", "s4", "s5"], "restoreServerOrder must restore prior order and keep newly added servers")
+        print("2. Unit checks (ConfigStore, PID guard, ServerColorGenerator, clearAllBuffers, & reorder/restore) OK")
         print("UNIT_TESTS_PASSED")
     }
 

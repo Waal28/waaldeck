@@ -71,6 +71,9 @@ final class WorkspaceStore: ObservableObject {
                 guard let self else { return }
                 let prev = self.statuses[info.serverId]
                 self.statuses[info.serverId] = info
+                if info.state == .starting || info.state == .shell || info.state == .running {
+                    self.viewRegistry.prepareForLiveSession(serverId: info.serverId)
+                }
                 self.checkStatusAlert(prev: prev, next: info)
                 self.trayController?.refreshTitle()
             }
@@ -208,10 +211,20 @@ final class WorkspaceStore: ObservableObject {
 
     func saveServer(_ saved: ServerConfig) {
         var next = config
-        if let idx = next.servers.firstIndex(where: { $0.id == saved.id }) {
-            next.servers[idx] = saved
+        var normalized = saved
+        let otherColors = next.servers
+            .filter { $0.id != normalized.id }
+            .compactMap(\.color)
+
+        if normalized.color?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty != false
+            || ServerColorGenerator.isColorUsed(normalized.color, in: otherColors) {
+            normalized.color = ServerColorGenerator.generateUniqueHexColor(excluding: otherColors)
+        }
+
+        if let idx = next.servers.firstIndex(where: { $0.id == normalized.id }) {
+            next.servers[idx] = normalized
         } else {
-            next.servers.append(saved)
+            next.servers.append(normalized)
         }
         persist(next)
         isAddingServer = false
@@ -248,9 +261,22 @@ final class WorkspaceStore: ObservableObject {
         let target = directionUp ? idx - 1 : idx + 1
         guard target >= 0 && target < config.servers.count else { return }
 
+        moveServer(movingId: serverId, toTargetId: config.servers[target].id)
+    }
+
+    func moveServer(movingId: String, toTargetId: String) {
+        let reordered = ConfigStore.reorderServers(
+            config.servers,
+            movingId: movingId,
+            toId: toTargetId
+        )
+        guard reordered.map(\.id) != config.servers.map(\.id) else { return }
+        // Tabs falls back to the first server when nothing is focused; pin it so reordering doesn't switch tabs.
+        if config.layout == .tabs && focusedServerId == nil {
+            focusedServerId = config.servers.first?.id
+        }
         var next = config
-        let item = next.servers.remove(at: idx)
-        next.servers.insert(item, at: target)
+        next.servers = reordered
         persist(next)
     }
 
@@ -307,8 +333,27 @@ final class WorkspaceStore: ObservableObject {
 
     func clearTerminal(_ serverId: String) {
         ptyManager.clearBuffer(serverId: serverId)
-        viewRegistry.clear(serverId: serverId)
+        clearTerminalView(serverId: serverId)
+        if alerts[serverId] == .error {
+            alerts.removeValue(forKey: serverId)
+        }
         viewRegistry.focus(serverId: serverId)
+    }
+
+    func clearAllTerminals() {
+        ptyManager.clearAllBuffers()
+        for srv in config.servers {
+            clearTerminalView(serverId: srv.id)
+            if alerts[srv.id] == .error {
+                alerts.removeValue(forKey: srv.id)
+            }
+        }
+    }
+
+    private func clearTerminalView(serverId: String) {
+        let isStopped = status(for: serverId).state == .stopped
+        let cwd = isStopped ? server(for: serverId)?.cwd : nil
+        viewRegistry.clear(serverId: serverId, standbyCwdIfStopped: cwd)
     }
 
     func runSnippet(serverId: String, snippet: QuickSnippet) {

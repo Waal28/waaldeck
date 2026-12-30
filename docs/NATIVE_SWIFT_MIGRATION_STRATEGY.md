@@ -162,7 +162,7 @@ Diukur dengan [`native/scripts/benchmark-ram.sh`](../native/scripts/benchmark-ra
 
 | Metrik | Electron (`dist/mac-arm64/WaalDeck.app`) | Swift Native (`/Applications/WaalDeck.app`) | Selisih |
 | --- | --- | --- | --- |
-| Ukuran `.app` | `290M` | `4.9M` | **59× lebih kecil** |
+| Ukuran `.app` | `290M` | `5.7M` | **51× lebih kecil** |
 | Ukuran `.dmg` | `107M` (`dist/WaalDeck-0.1.0-arm64.dmg`) | `2.2M` (`native/dist/WaalDeck-0.1.0-arm64.dmg`) | **48× lebih kecil** |
 | Jumlah proses host | `4` (`Main`, `GPU`, `Utility`, `Renderer`) | `1` (`WaalDeck`) | **4× lebih sedikit** |
 | Startup ke proses siap | `247 ms` | `211 ms` | Lebih cepat |
@@ -170,4 +170,5 @@ Diukur dengan [`native/scripts/benchmark-ram.sh`](../native/scripts/benchmark-ra
 | Physical Footprint (`footprint`) | `254.0 MB` | `62.0 MB` | **-75.6% (4.1× lebih hemat RAM)** |
 
 - **Artefak Distribusi**: `/Applications/WaalDeck.app` (signed ad-hoc via `codesign --force --deep --sign -`), `native/dist/WaalDeck.app`, dan `native/dist/WaalDeck-0.1.0-arm64.dmg` (terverifikasi `hdiutil verify`).
-- **Script Cutover (`Makefile`) & Cleanup**: `make build`, `make run`, `make verify`, `make package`, `make install`, dan `make benchmark`. Setelah Wave N6 terverifikasi, seluruh kode/artefak Electron lama (`electron/`, `src/`, `shared/`, `node_modules/`, `out/`, `dist/`, dan config Vite/Electron) telah dibersihkan dari workspace.
+- **Script Cutover (`Makefile`) & Cleanup**: `make build`, `make run`, `make test-unit`, `make verify`, `make package`, `make install`, dan `make benchmark`. Setelah Wave N6 terverifikasi, seluruh kode/artefak Electron lama (`electron/`, `src/`, `shared/`, `node_modules/`, `out/`, `dist/`, dan config Vite/Electron) telah dibersihkan dari workspace.
+- **Penyempurnaan Pasca-Cutover**: Header pane responsif (`ViewThatFits`), warna aksen card acak & unik `#RRGGBB` (`ServerColorGenerator`), virtual standby prompt (`0 MB RAM` saat idle), **Clear All** output (`⇧⌘K` + Tray), serta drag-and-drop reorder card di sidebar (`SidebarDragSupport`), dan ikon aplikasi baru (huruf W + kursor terminal).

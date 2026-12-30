@@ -42,6 +42,8 @@ struct TopBarView: View {
                     }
                 }
                 .font(.system(size: 11, design: .monospaced))
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 3)
                 .background(Color.black.opacity(0.35))
@@ -52,7 +54,7 @@ struct TopBarView: View {
                 .cornerRadius(999)
             }
 
-            Spacer()
+            Spacer(minLength: 8)
 
             // Right: Layout switcher & Batch controls
             HStack(spacing: 8) {
@@ -73,7 +75,8 @@ struct TopBarView: View {
                 .help("Kelola Quick Snippets Global")
 
                 Picker("Layout", selection: Binding(
-                    get: { store.config.layout },
+                    // Focusing one terminal looks like Tabs, while the saved layout stays unchanged.
+                    get: { store.focusedServerId != nil ? .tabs : store.config.layout },
                     set: { store.setLayout($0) }
                 )) {
                     Label("2×2", systemImage: "square.grid.2x2").tag(WorkspaceLayout.grid2x2)
@@ -112,6 +115,19 @@ struct TopBarView: View {
                 }
                 .buttonStyle(.bordered)
                 .disabled(store.batchBusy || store.config.servers.isEmpty)
+
+                Button {
+                    store.clearAllTerminals()
+                } label: {
+                    ViewThatFits(in: .horizontal) {
+                        Label("Clear All", systemImage: "trash")
+                        Image(systemName: "trash")
+                    }
+                }
+                .buttonStyle(.bordered)
+                .disabled(store.config.servers.isEmpty)
+                .keyboardShortcut("k", modifiers: [.command, .shift])
+                .help("Bersihkan output semua terminal (⇧⌘K)")
             }
             .controlSize(.small)
         }
